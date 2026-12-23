@@ -1,23 +1,31 @@
-name: GenRank 자료 받기
+name: 자료 받기와 배포
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/collect.yml', 'scripts/collect.mjs']
+    branches: [main]
   schedule:
-    - cron: '20 1 * * 2' # 매주 화요일 10:20 (한국 시간), 일요일 측정이 끝난 뒤
+    - cron: '20 1 * * 1-3' # 월~수 10:20(한국 시간). 새 측정 주가 끝났을 때만 받는다
 permissions:
   contents: write
-concurrency: collect
+  pages: write
+  id-token: write
+concurrency: site
 jobs:
-  collect:
+  site:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/collect.mjs
+      - run: npm test
+      - name: 새 측정 주 받기
+        continue-on-error: true # API가 안 되면 저장해 둔 지난주 자료로 배포한다
+        run: node scripts/collect.mjs
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
       - run: |
@@ -25,3 +33,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
           git diff --cached --quiet || (git commit -m "GenRank 측정 주 자료 갱신" && git pull --rebase && git push)
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          include-hidden-files: true
+      - id: deploy
+        uses: actions/deploy-pages@v4
