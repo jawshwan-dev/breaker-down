@@ -1,0 +1,12 @@
+{
+  "name": "breaker-down",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "collect": "node scripts/collect.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "SITE_URL=http://localhost:8790/ node scripts/build.mjs && python3 -m http.server 8790 -d dist"
+  }
+}
