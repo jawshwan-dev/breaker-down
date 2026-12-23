@@ -1,0 +1,14 @@
+{
+ "note": "콘센트에 꽂는 가전을 묻는 GenRank.com 질문. 이 목록만 받는다.",
+ "kinds": [
+  {"key":"coffee","name":"커피머신","category":"products-home-coffee-machines","questions":["home-coffee-machines-best-fully-automatic","budget-coffee-machines-ko","coffee-machines-overall-ko","espresso-machines-home-baristas-ko","home-coffee-machines-best-drip-filter","home-coffee-machines-transactional-capsule","home-coffee-machines-best-semi-automatic","home-coffee-machines-best-office-use"]},
+  {"key":"airfryer","name":"에어프라이어","category":"products-home-appliances-small","questions":["home-appliances-small-best-air-fryer","home-appliances-small-transactional-air-fryer"]},
+  {"key":"grill","name":"전기그릴","category":"products-home-grills","questions":["home-grills-best-electric-grill","home-grills-best-smoke-free-grill"]},
+  {"key":"hair","name":"드라이기","category":"products-beauty-devices","questions":["beauty-devices-best-hair-dryer","beauty-devices-best-general","beauty-devices-best-hair-iron"]},
+  {"key":"rice","name":"밥솥","category":"products-home-appliances-small","questions":["home-appliances-small-best-rice-cooker"]},
+  {"key":"blender","name":"믹서기","category":"products-home-appliances-small","questions":["home-appliances-small-best-blender"]},
+  {"key":"disposer","name":"음식물처리기","category":"products-home-appliances-small","questions":["home-appliances-small-best-food-disposer","home-appliances-small-best-food-disposer-2"]},
+  {"key":"induction","name":"인덕션","category":"products-home-appliances-major","questions":["home-appliances-major-best-induction"]},
+  {"key":"mat","name":"온수매트","category":"products-home-air","questions":["home-air-best-heating"]}
+ ]
+}
