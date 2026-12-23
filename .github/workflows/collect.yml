@@ -1,0 +1,27 @@
+name: GenRank 자료 받기
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/collect.yml', 'scripts/collect.mjs']
+  schedule:
+    - cron: '20 1 * * 2' # 매주 화요일 10:20 (한국 시간), 일요일 측정이 끝난 뒤
+permissions:
+  contents: write
+concurrency: collect
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/collect.mjs
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "GenRank 측정 주 자료 갱신" && git pull --rebase && git push)
