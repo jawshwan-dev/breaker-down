@@ -1,5 +1,6 @@
 import { STRIPS, judge, words, turns, room, fmtW, fmtA, VOLT, MARGIN } from './core.mjs';
 import { scene, ruler, esc } from './view.mjs';
+import { request, why, checkWeek } from './status.js';
 const $ = (s) => document.querySelector(s);
 const D = JSON.parse($('#data').textContent);
 const items = new Map([...D.home, ...D.products].map((p) => [p.id, p]));
@@ -49,9 +50,11 @@ function draw(added) {
   $('#acts').innerHTML = acts.join(''); $('#plan').hidden = true;
   if (j.level === 'trip' && before !== 'trip') { click(150, .16, .25); navigator.vibrate?.(80); }
   before = j.level;
+  const dock = $('#dock'); dock.dataset.level = j.level; dock.innerHTML = `<b>${fmtA(j.strip)}A</b><span>${esc(v.head)}</span><u>멀티탭 보기</u>`;
   if (touched) { history.replaceState(null, '', '#' + hash()); store.set('strip', { q: hash(), week: D.week }); }
   filter();
 }
+function plugSet(ids) { touched = true; S.on = ids.filter((id) => items.get(id)?.w).slice(0, STRIPS[S.strip].holes); S.wall = []; click(420, .04, .06); draw(); $('#bench').scrollIntoView(); }
 function plug(id) {
   const p = items.get(id); if (!p) return;
   if (!p.w) return ask(p);
@@ -59,7 +62,6 @@ function plug(id) {
   if (S.on.includes(id) || S.wall.includes(id)) { say(`${p.short || p.name}은(는) 이미 꽂혀 있습니다.`); return; }
   if (S.on.length >= STRIPS[S.strip].holes) { say('구멍이 없습니다. 꽂힌 것을 눌러 하나를 뽑으세요.'); $('#bench').scrollIntoView(); return; }
   S.on.push(id); click(420, .04, .06); draw(id);
-  if ($('#scene').getBoundingClientRect().bottom < 60) $('#bench').scrollIntoView();
 }
 let timer; function say(t) { const m = $('#toast') || document.body.appendChild(Object.assign(document.createElement('p'), { id: 'toast', role: 'status' })); m.textContent = t; m.hidden = false; clearTimeout(timer); timer = setTimeout(() => { m.hidden = true; }, 3200); }
 
@@ -112,24 +114,26 @@ function filter() {
   }
   document.querySelectorAll('#list .more').forEach((e) => e.remove());
   if (q) return more(q, n);
-  show(n ? (fit ? `남은 자리 ${fmtW(free)}W에 들어가는 제품입니다.` : '') : fit ? `남은 자리가 ${fmtW(free)}W라 이 종류에서 맞는 제품이 없습니다. 하나를 뽑거나 다른 종류를 보세요.` : '이번 주에는 이 종류에서 두 번 넘게 추천된 제품이 없습니다. 이름으로 찾아 보세요.');
+  show(n ? (fit ? `남은 자리 ${fmtW(free)}W에 들어가는 제품입니다.` : '') : fit ? `남은 자리가 ${fmtW(free)}W라 이 종류에서 맞는 제품이 없습니다. 하나를 뽑거나 다른 종류를 보세요.` : '이 종류에서는 두 번 넘게 추천된 제품이 없습니다. 이름으로 찾아 보세요.');
 }
 async function more(q, n) {
   if (!all) {
-    if (n) show(''); else show('추천 기록에서 찾는 중입니다…');
-    const slow = setTimeout(() => show('평소보다 오래 걸립니다. 조금만 기다려 주세요.'), 3000);
-    try { const r = await fetch(`${D.base}all.json`, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error(r.status); all = await r.json(); for (const p of all) if (!items.has(p.id)) items.set(p.id, { ...p, short: p.name.slice(0, 13), w: null }); }
-    catch { clearTimeout(slow); return show('추천 기록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.<button type="button" data-do="retry">다시 불러오기</button>'); }
-    clearTimeout(slow); if ($('#find').value.trim().toLowerCase().replace(/\s+/g, '') !== q) return filter();
+    show(n ? '' : '추천 기록에서 찾는 중입니다.');
+    try {
+      all = await request(`${D.base}all.json`, () => show('찾기가 늦어지고 있습니다. 조금만 기다려 주세요.'));
+      for (const p of all) if (!items.has(p.id)) items.set(p.id, { ...p, short: p.name.slice(0, 13), w: null });
+    } catch (e) { return show(`추천 기록을 불러오지 못했습니다. ${why(e)}<button type="button" data-do="retry">다시 불러오기</button>`); }
+    if ($('#find').value.trim().toLowerCase().replace(/\s+/g, '') !== q) return filter();
   }
   const hit = $('#fit').checked ? [] : all.filter((p) => p.name.toLowerCase().replace(/\s+/g, '').includes(q)).slice(0, 12);
-  $('#list').insertAdjacentHTML('beforeend', hit.map((p) => `<li class="item more"><div><span class="nm">${esc(p.name)}</span><span class="meta">9주 동안 ${p.all}번 추천 <a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(p.id)}">출처: GenRank.com</a></span></div><span class="w">몇 W인지 모름</span><button type="button" class="plugin" data-plug="${esc(p.id)}">W 넣기</button></li>`).join(''));
-  show(n + hit.length ? '' : `"${esc($('#find').value.trim())}"은(는) 9주치 AI 추천에 없습니다. 아래에 라벨의 W를 넣으면 꽂아 볼 수 있습니다.`);
+  $('#list').insertAdjacentHTML('beforeend', hit.map((p) => `<li class="item more"><div><span class="nm">${esc(p.name)}</span><span class="meta">지난 기록에서 ${p.all}번 추천 <a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(p.id)}">출처: GenRank.com</a></span></div><span class="w">몇 W인지 모름</span><button type="button" class="plugin" data-plug="${esc(p.id)}">W 넣기</button></li>`).join(''));
+  show(n + hit.length ? '' : `"${esc($('#find').value.trim())}"은(는) AI 추천 기록에 없습니다. 아래에 라벨의 W를 넣으면 꽂아 볼 수 있습니다.`);
 }
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.plug) plug(d.plug);
+  else if (d.set) plugSet(d.set.split(','));
   else if (d.pull) { touched = true; S.on = S.on.filter((x) => x !== d.pull); S.wall = S.wall.filter((x) => x !== d.pull); draw(); }
   else if (d.wall) { touched = true; S.on = S.on.filter((x) => x !== d.wall); S.wall.push(d.wall); draw(); }
   else if (d.kind) { kind = d.kind; $('#find').value = ''; document.querySelectorAll('#tabs button').forEach((t) => t.setAttribute('aria-pressed', t === b)); filter(); }
@@ -149,4 +153,6 @@ else if (old?.q && load(old.q)) {
   draw(); const free = room(STRIPS[S.strip], get(S.on)), fresh = D.products.filter((p) => p.w && p.first > old.week);
   const o = $('#old'); o.hidden = false; o.textContent = `지난번에 꽂아 둔 멀티탭입니다. 80%까지 ${fmtW(free)}W 남았습니다.${old.week < D.week ? ` 그 뒤로 AI가 새로 추천한 제품 ${fresh.length}개 중 ${fresh.filter((p) => p.w <= free).length}개가 이 자리에 들어갑니다.` : ''}`;
 } else draw();
-if (Date.now() - new Date(D.week).getTime() > 12 * 864e5) { const o = $('#old'); o.hidden = false; o.textContent = `${o.textContent} 새 측정 자료를 아직 받지 못해 ${D.week} 주의 추천을 보여 줍니다.`.trim(); }
+checkWeek($('#status'), D);
+// 멀티탭이 화면 위로 지나가면 지금 전류를 아래쪽 막대에 남긴다.
+new IntersectionObserver(([e]) => { $('#dock').hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe($('#bench'));
