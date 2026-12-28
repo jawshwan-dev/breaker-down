@@ -36,4 +36,5 @@ test('W 찾기는 모델명과 가격을 W로 읽지 않는다', () => {
   assert.deepEqual(watts('총출력 3.4kW이며 1300와트').map((x) => x.w), [3400, 1300]);
   assert.deepEqual(watts('KNG-W660NK').length, 0);
   assert.ok(SAFETY.test('일반 멀티탭보다는')); assert.ok(!SAFETY.test('자동 전원 차단 기능'));
+  assert.ok(!SAFETY.test('연속 추출 시 과부하가 걸리지 않고')); assert.ok(!SAFETY.test('자가 진단, 온도 보호, 누전 방지')); assert.ok(SAFETY.test('벽 콘센트에 직접 연결'));
 });
